@@ -31,11 +31,11 @@ class ZenoraApiClient @Inject constructor(
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    @Volatile private var csrfToken: String
+    private var csrfToken: String
         get() = prefs.getString(CSRF_KEY, "") ?: ""
         set(value) { prefs.edit().putString(CSRF_KEY, value).apply() }
 
-    @Volatile private var cookieHeader: String
+    private var cookieHeader: String
         get() = prefs.getString(COOKIE_KEY, "") ?: ""
         set(value) { prefs.edit().putString(COOKIE_KEY, value).apply() }
 
@@ -85,7 +85,7 @@ class ZenoraApiClient @Inject constructor(
         }
     }
 
-    fun hasSession(): Boolean = cookieHeader.contains("zenorachat_auth=") || cookieHeader.contains("PHPSESSID=")
+    fun hasSession(): Boolean = cookieHeader.contains("zenorachat_auth=")
 
     @Synchronized
     fun login(username: String, password: String): JSONObject {
