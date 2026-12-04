@@ -1,9 +1,10 @@
-name: Build and publish BirGram APK
+name: Build and publish BirGram offline demo APK
 
 on:
   push:
     branches:
       - main
+      - feat/zenora-birgram-offline-ui-demo-20261204
     tags:
       - "v*"
   workflow_dispatch:
@@ -20,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build universal Android APK
+    name: Build universal Android demo APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -59,7 +60,7 @@ jobs:
               encoding="utf-8",
           )
           if not api_id or not api_hash:
-              print("::warning::TELEGRAM_API_ID / TELEGRAM_API_HASH secrets are missing. The APK will compile, but Telegram sign-in will not work until both secrets are configured.")
+              print("::warning::Telegram API secrets are missing. The offline demo still builds, but live Telegram sign-in requires both secrets.")
           PY
 
       - name: Build installable debug APK
@@ -67,33 +68,34 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug
 
-      - name: Prepare release asset
+      - name: Prepare offline demo release assets
         shell: bash
         run: |
           set -euo pipefail
           APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           mkdir -p dist
-          cp "$APK" dist/BirGram-debug-universal.apk
-          sha256sum dist/BirGram-debug-universal.apk | tee dist/SHA256SUMS.txt
+          cp "$APK" dist/BirGram-offline-demo.apk
+          sha256sum dist/BirGram-offline-demo.apk | tee dist/SHA256SUMS.txt
 
       - name: Upload APK as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BirGram-debug-universal-${{ github.run_number }}
+          name: BirGram-offline-demo-${{ github.run_number }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish APK to GitHub Releases
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+      - name: Publish offline demo APK to GitHub Releases
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/zenora-birgram-offline-ui-demo-20261204' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('nightly-{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('BirGram Nightly #{0}', github.run_number) }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('offline-demo-{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('BirGram Offline Demo #{0}', github.run_number) }}
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
-            dist/BirGram-debug-universal.apk
+            dist/BirGram-offline-demo.apk
             dist/SHA256SUMS.txt
