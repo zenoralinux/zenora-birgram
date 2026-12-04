@@ -54,8 +54,8 @@ jobs:
           api_id = os.environ.get("TELEGRAM_API_ID", "")
           api_hash = os.environ.get("TELEGRAM_API_HASH", "")
           Path("local.properties").write_text(
-              f"api_id={json.dumps(api_id)}\\n"
-              f"api_hash={json.dumps(api_hash)}\\n",
+              "api_id=" + json.dumps(api_id) + chr(10)
+              + "api_hash=" + json.dumps(api_hash) + chr(10),
               encoding="utf-8",
           )
           if not api_id or not api_hash:
