@@ -6,11 +6,11 @@
         <item>Getting start!</item>
         <item>or login with QR-code</item>
         <!--3-->
-        <item>Your phone number</item>
-        <item>Phone number</item>
-        <item>Please enter your phone number</item>
+        <item>Your ZenoraChat username</item>
+        <item>Username</item>
+        <item>Please enter your ZenoraChat username</item>
         <!--6-->
-        <item>is this the correct phone number?</item>
+        <item>is this the correct username?</item>
         <item>Edit</item>
         <item>Yes</item>
         <!--9-->
@@ -20,9 +20,9 @@
         <item>Verification code</item>
         <item>Enter Code</item>
         <!--13-->
-        <item>Your password</item>
-        <item>Two-Step Verification enabled. Your account is protected with an additional password</item>
-        <item>Enter password</item>
+        <item>Your ZenoraChat password</item>
+        <item>Sign in with your ZenoraChat account</item>
+        <item>Password</item>
         <item>Forgot password?</item>
     </string-array>
 
@@ -39,20 +39,18 @@
     </string-array>
 
     <string-array name="next_types">
-        <item>Resend via Telegram</item>       <!-- TelegramMessage -->
-        <item>Resend via SMS</item>            <!-- SMS -->
-        <item>Receive call</item>              <!-- Call -->
-        <item>Waiting for FlashCall</item>    <!-- FlashCall -->
-        <item>Waiting for Missed Call</item>  <!-- MissedCall -->
-        <item>Open link</item>                <!-- Fragment -->
-        <item>Automatic verification</item>   <!-- FirebaseAndroid -->
-        <item>Automatic verification</item>   <!-- FirebaseIos -->
+        <item>Resend via Telegram</item>
+        <item>Resend via SMS</item>
+        <item>Receive call</item>
+        <item>Waiting for FlashCall</item>
+        <item>Waiting for Missed Call</item>
+        <item>Open link</item>
+        <item>Automatic verification</item>
+        <item>Automatic verification</item>
         <item>Resend code</item>
     </string-array>
 
     <string name="suffix_waiting">in</string>
-
     <string name="unsupported_message">Unsupported message</string>
-
     <string name="deleted_account">Deleted Account</string>
 </resources>

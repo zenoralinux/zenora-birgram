@@ -1,154 +1,134 @@
 package org.gaziz.birgram.core.telegram.impl
 
-import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import org.drinkless.tdlib.TdApi
-import org.gaziz.birgram.core.telegram.BuildConfig
 import org.gaziz.birgram.core.telegram.api.AuthService
 import org.gaziz.birgram.core.telegram.api.ErrorService
+import org.gaziz.birgram.core.telegram.api.model.ResponseData
+import org.gaziz.birgram.core.telegram.api.model.auth.AuthPasswordInfo
 import org.gaziz.birgram.core.telegram.api.model.auth.AuthState
-import org.gaziz.birgram.core.telegram.internal.ClientManager
-import org.gaziz.birgram.core.telegram.internal.mapper.toAuthState
-import java.util.Locale
+import org.gaziz.birgram.core.telegram.zenora.ZenoraApiClient
+import org.gaziz.birgram.core.telegram.zenora.ZenoraApiException
 import javax.inject.Inject
 
 class AuthServiceImpl @Inject constructor(
-    private val manager: ClientManager,
+    private val apiClient: ZenoraApiClient,
     private val errorService: ErrorService
-): AuthService {
+) : AuthService {
     companion object {
         const val DEFAULT_CODE_LENGTH = 5
     }
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stateLock = Any()
+    private var pendingUsername: String = ""
+
     override var onLoggingOut: () -> Unit = {}
 
-    override fun getDefaultCodeLength(): Int {
-        return DEFAULT_CODE_LENGTH
-    }
-    private val _authState = MutableStateFlow<AuthState?>(null)
-    override val authState: StateFlow<AuthState?> = _authState.asStateFlow()
+    @Volatile
+    private var currentState: AuthState? = null
+
+    private val mutableAuthState = kotlinx.coroutines.flow.MutableStateFlow<AuthState?>(null)
+    override val authState: kotlinx.coroutines.flow.StateFlow<AuthState?> = mutableAuthState
+
+    override fun getDefaultCodeLength(): Int = DEFAULT_CODE_LENGTH
 
     override fun setAuthState(state: AuthState) {
-        if(state is AuthState.LoggingOut) {
-            CoroutineScope(Dispatchers.Main).launch {
-                onLoggingOut()
-            }
+        synchronized(stateLock) {
+            currentState = state
+            mutableAuthState.value = state
         }
-        if(state is AuthState.Closed) {
-            CoroutineScope(Dispatchers.Main).launch {
-                onLoggingOut()
-            }
+        if (state is AuthState.LoggingOut || state is AuthState.Closed) {
+            CoroutineScope(Dispatchers.Main).launch { onLoggingOut() }
         }
-        _authState.update { state }
     }
 
+    // TDLib initialization is intentionally bypassed for ZenoraChat accounts.
     override fun setParameters(
         databasePath: String,
         appVersion: String,
         onError: (String) -> Unit
-    ) {
-        val parameters = TdApi.SetTdlibParameters().apply {
-            apiId = BuildConfig.API_ID.toInt()
-            apiHash = BuildConfig.API_HASH
-            filesDirectory = databasePath + "_files"
-            databaseDirectory = databasePath
-            useMessageDatabase = true
-            useFileDatabase = true
-            useChatInfoDatabase = true
-            useSecretChats = false
-            systemLanguageCode = "${Locale.getDefault().language}-${Locale.getDefault().country}"
-            deviceModel = Build.MODEL
-            applicationVersion = appVersion
+    ) = Unit
+
+    override fun loadAuthState() {
+        scope.launch {
+            try {
+                setAuthState(if (apiClient.restoreSession()) AuthState.Ready else AuthState.WaitPhoneNumber)
+                errorService.setError(null)
+            } catch (error: Exception) {
+                errorService.setError(
+                    ResponseData.Error(
+                        (error as? ZenoraApiException)?.httpStatus ?: 0,
+                        "اتصال به سرور زنورا چت برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید."
+                    )
+                )
+                setAuthState(AuthState.WaitPhoneNumber)
+            }
         }
-        manager.sendRequest(
-            query = parameters,
-            onError = { onError(it.message) },
-        )
     }
 
-    override fun setPhoneNumber(
-        phoneNumber: String,
-    ) {
-        val phoneNumber = TdApi.SetAuthenticationPhoneNumber().apply {
-            this.phoneNumber = phoneNumber
-            this.settings = null
+    override fun setPhoneNumber(phoneNumber: String) {
+        val username = phoneNumber.trim()
+        if (username.isBlank()) {
+            errorService.setError(ResponseData.Error(400, "نام کاربری را وارد کنید."))
+            return
         }
-        manager.sendRequest(
-            phoneNumber,
-            { errorService.setError(it) },
-            { if(it is TdApi.Ok) errorService.setError(null) }
-        )
+        pendingUsername = username
+        errorService.setError(null)
+        setAuthState(AuthState.WaitPassword(AuthPasswordInfo("")))
     }
 
-    override fun checkCode(
-        code: String,
-    ) {
-        val code = TdApi.CheckAuthenticationCode().apply {
-            this.code = code
-        }
-        manager.sendRequest(
-            code,
-            { errorService.setError(it) },
-            { if(it is TdApi.Ok) errorService.setError(null) }
-        )
-    }
+    override fun checkCode(code: String) = Unit
 
-    override fun resendCode(
-        isUser: Boolean,
-    ) {
-        val parameters = TdApi.ResendAuthenticationCode().apply {
-            reason = if (isUser) TdApi.ResendCodeReasonUserRequest()
-            else TdApi.ResendCodeReasonVerificationFailed()
-        }
-        manager.sendRequest(
-            parameters,
-            { errorService.setError(it) },
-            { if(it is TdApi.Ok) errorService.setError(null) }
-        )
-    }
+    override fun resendCode(isUser: Boolean) = Unit
 
     override fun checkPassword(password: String) {
-        val parameters = TdApi.CheckAuthenticationPassword().apply {
-            this.password = password
+        val username = pendingUsername
+        if (username.isBlank()) {
+            setAuthState(AuthState.WaitPhoneNumber)
+            return
         }
-        manager.sendRequest(
-            parameters,
-            { errorService.setError(it) },
-            { if(it is TdApi.Ok) errorService.setError(null) }
-        )
+        scope.launch {
+            try {
+                apiClient.login(username, password)
+                pendingUsername = ""
+                errorService.setError(null)
+                setAuthState(AuthState.Ready)
+            } catch (error: Exception) {
+                val apiError = error as? ZenoraApiException
+                val message = when (apiError?.apiCode) {
+                    "INVALID_CREDENTIALS" -> "نام کاربری یا رمز عبور اشتباه است."
+                    "CREDENTIALS_REQUIRED" -> "نام کاربری و رمز عبور را وارد کنید."
+                    "AUTH_REQUIRED", "CSRF_INVALID" -> "نشست ورود منقضی شد. دوباره تلاش کنید."
+                    else -> if (apiError?.apiCode == "NETWORK_ERROR") {
+                        "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید."
+                    } else {
+                        "ورود انجام نشد. اطلاعات حساب را بررسی و دوباره تلاش کنید."
+                    }
+                }
+                errorService.setError(ResponseData.Error(apiError?.httpStatus ?: 0, message))
+            }
+        }
     }
 
     override fun restartAuth() {
+        pendingUsername = ""
+        errorService.setError(null)
         setAuthState(AuthState.WaitPhoneNumber)
     }
 
-    override fun loadAuthState() {
-        val params = TdApi.GetAuthorizationState()
-        manager.sendRequest(
-            query = params,
-            onResult = { obj ->
-                if(obj is TdApi.AuthorizationState) {
-                    setAuthState(obj.toAuthState(DEFAULT_CODE_LENGTH))
-                }
-            }
-        )
-    }
-
     override fun logOut(onOk: () -> Unit) {
-        manager.sendRequest(
-            TdApi.LogOut(),
-            {},
-        ) {
-            if(it is TdApi.Ok) {
-                onOk()
+        scope.launch {
+            try {
+                apiClient.logout()
+            } catch (_: Exception) {
+                // Local credentials are cleared by ZenoraApiClient even when offline.
             }
+            pendingUsername = ""
+            setAuthState(AuthState.Closed)
+            CoroutineScope(Dispatchers.Main).launch { onOk() }
         }
     }
-
 }

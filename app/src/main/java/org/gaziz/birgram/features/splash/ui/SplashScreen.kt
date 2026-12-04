@@ -12,7 +12,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -29,42 +28,17 @@ fun SplashScreen(
     val windowInfo = LocalWindowInfo.current
     val viewModel = hiltViewModel<SplashViewModel>()
     val authState by viewModel.authState.collectAsState()
-    val context = LocalContext.current
 
-    var isInitializing = false
     LaunchedEffect(Unit) {
         viewModel.initApplication(onNonReady)
+        viewModel.loadState()
     }
-    LaunchedEffect(authState) {
-        if(authState == null){
-            viewModel.loadState()
-        } else {
-            if (authState is AuthState.WaitParams && !isInitializing) {
-                isInitializing = true
-                viewModel.setParams(
-                    "${context.filesDir.absolutePath}/tdlib",
-                ) { isInitializing = false }
-            }
-            if (authState is AuthState.Closed && !isInitializing) {
-                isInitializing = true
-                viewModel.initApplication(onNonReady,true).let {
-                    viewModel.setParams(
-                        "${context.filesDir.absolutePath}/tdlib"
-                    ) { isInitializing = false }
-                }
-            }
 
-            if (authState is AuthState.Ready) {
-                onReady()
-            }
-            if(
-                authState !is AuthState.WaitParams &&
-                authState !is AuthState.LoggingOut &&
-                authState !is AuthState.Closed &&
-                authState !is AuthState.Ready
-            ) {
-                onAuth()
-            }
+    LaunchedEffect(authState) {
+        when (authState) {
+            null -> Unit
+            AuthState.Ready -> onReady()
+            else -> onAuth()
         }
     }
 
@@ -72,13 +46,13 @@ fun SplashScreen(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.background)
             .fillMaxSize()
-    ){
+    ) {
         Image(
             painterResource(R.drawable.app_launcher),
             contentDescription = null,
             modifier = Modifier
                 .align(Alignment.Center)
-                .size((windowInfo.containerSize.width/6).dp)
+                .size((windowInfo.containerSize.width / 6).dp)
         )
     }
 }

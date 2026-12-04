@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,14 +51,14 @@ fun WaitPhoneNumber(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     var phoneNumber by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(Unit){
+
+    LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
     LaunchedEffect(errorMessage) {
-        if(errorMessage != null) {
-            isLoading = false
-        }
+        if (errorMessage != null) isLoading = false
     }
+
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -92,7 +93,9 @@ fun WaitPhoneNumber(
                 .focusRequester(focusRequester),
             textStyle = MaterialTheme.typography.labelMedium,
             keyboardOptions = KeyboardOptions.Default.copy(
-                keyboardType = KeyboardType.Phone,
+                keyboardType = KeyboardType.Text,
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false
             ),
             keyboardActions = KeyboardActions(
                 onDone = {
@@ -103,10 +106,8 @@ fun WaitPhoneNumber(
                 }
             ),
             trailingIcon = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val isVisible = phoneNumber.length > 6 || isLoading
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val isVisible = phoneNumber.length > 2 || isLoading
                     AnimatedVisibility(isVisible) {
                         VerticalDivider(
                             thickness = 1.dp,
@@ -119,11 +120,8 @@ fun WaitPhoneNumber(
                         )
                     }
                     AnimatedVisibility(isVisible) {
-                        if(isLoading) {
-                            IconButton(
-                                onClick = {},
-                                enabled = false
-                            ) {
+                        if (isLoading) {
+                            IconButton(onClick = {}, enabled = false) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(24.dp),
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -137,22 +135,19 @@ fun WaitPhoneNumber(
                                     isLoading = true
                                     setNumber(phoneNumber)
                                     phoneNumber = ""
-                                },
+                                }
                             ) {
                                 Icon(
                                     imageVector = arrowBack,
                                     contentDescription = "",
-                                    modifier = Modifier
-                                        .size(26.dp)
-                                        .graphicsLayer { scaleX = -1f },
+                                    modifier = Modifier.size(26.dp).graphicsLayer { scaleX = -1f },
                                     tint = MaterialTheme.colorScheme.tertiary
                                 )
                             }
                         }
                     }
                 }
-            },
-            leadingIcon = { Text("+") }
+            }
         )
         Spacer(Modifier.height(16.dp))
         AnimatedVisibility(errorMessage != null) {

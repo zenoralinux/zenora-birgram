@@ -1,26 +1,29 @@
 package org.gaziz.birgram.feature.chatlist.domain.usecase
 
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import org.gaziz.birgram.core.telegram.api.ChatService
-import org.gaziz.birgram.core.telegram.api.model.ResponseData
 import org.gaziz.birgram.core.telegram.api.model.chat.ChatListType
+import org.gaziz.birgram.feature.chatlist.data.ZenoraRoomsRepository
 import javax.inject.Inject
 
 class LoadChatList @Inject constructor(
-    private val chatService: ChatService
+    private val roomsRepository: ZenoraRoomsRepository
 ) {
+    companion object {
+        private const val TAG = "BirGram-Zenora"
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     operator fun invoke(type: ChatListType) {
-        CoroutineScope(Dispatchers.IO).launch {
-            var response: ResponseData = ResponseData.OK
-            while(response is ResponseData.OK) {
-                chatService.loadChats(
-                    100,
-                    type
-                ) { response = it }
-                delay(500)
+        scope.launch {
+            try {
+                roomsRepository.refresh()
+            } catch (error: Exception) {
+                Log.w(TAG, "Unable to load ZenoraChat rooms", error)
             }
         }
     }
