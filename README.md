@@ -152,27 +152,23 @@ BirGram
 - Android SDK with platform 37 installed
 - A physical device or emulator running **Android 9.0 (API 28) or newer**
 
-### Get Telegram API credentials
+### Telegram API credentials (optional for building)
 
-BirGram needs its own Telegram API credentials to talk to TDLib:
+BirGram uses TDLib to connect to Telegram. API credentials are **not required to compile or install the APK**. A build without them is suitable for checking the interface and other local app behavior, but Telegram sign-in will be unavailable.
 
-1. Register an application at [my.telegram.org](https://my.telegram.org) to obtain an **`api_id`** and **`api_hash`**.
-2. In the project root, create (or edit) a `local.properties` file — this file is git-ignored and never committed — and add:
+To enable Telegram sign-in:
+
+1. Register an application at [my.telegram.org](https://my.telegram.org) to obtain an `api_id` and `api_hash`.
+2. Add them to the project root's `local.properties` file (this file is git-ignored):
 
    ```properties
    api_id=YOUR_API_ID
    api_hash=YOUR_API_HASH
-
-For GitHub Actions builds, add these values as repository Actions secrets:
-
-- `TELEGRAM_API_ID` — the numeric API ID
-- `TELEGRAM_API_HASH` — the API hash
-
-Open **Settings → Secrets and variables → Actions → New repository secret** for each value. The workflow stops before Gradle when either secret is missing, so it will not publish an APK that cannot initialize Telegram authentication.
    ```
 
-   These values are wired into `BuildConfig.API_ID` / `BuildConfig.API_HASH` by the `:core:telegram` module and are required for the app to build.
+For GitHub Actions, add the same values as repository secrets named `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` under **Settings → Secrets and variables → Actions**. Both secrets are optional; when absent, the workflow still publishes an ARM64 debug APK, but Telegram sign-in will remain unavailable.
 
+The `:core:telegram` module wires these values into `BuildConfig.API_ID` and `BuildConfig.API_HASH`.
 ### Clone the repository
 
 ```bash
