@@ -46,7 +46,9 @@ class AuthServiceImpl @Inject constructor(
                 errorService.setError(null)
                 _authState.value = AuthState.Ready
             } catch (error: Throwable) {
-                api.clearSession()
+                // Preserve the encrypted cookie on transient network failures;
+                // a fresh login can replace an expired server-side session.
+                errorService.setError(ResponseData.Error(503, error.message ?: "اتصال به زنورا برقرار نشد."))
                 _authState.value = AuthState.WaitPhoneNumber
             }
         }
