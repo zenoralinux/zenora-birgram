@@ -53,9 +53,16 @@ class AuthServiceImpl @Inject constructor(
         appVersion: String,
         onError: (String) -> Unit
     ) {
+        val apiId = BuildConfig.API_ID.toIntOrNull()
+        val apiHash = BuildConfig.API_HASH.takeIf { it.isNotBlank() }
+        if (apiId == null || apiHash == null) {
+            onError("Telegram login is unavailable in this build because API credentials were not configured.")
+            return
+        }
+
         val parameters = TdApi.SetTdlibParameters().apply {
-            apiId = BuildConfig.API_ID.toInt()
-            apiHash = BuildConfig.API_HASH
+            this.apiId = apiId
+            this.apiHash = apiHash
             filesDirectory = databasePath + "_files"
             databaseDirectory = databasePath
             useMessageDatabase = true
