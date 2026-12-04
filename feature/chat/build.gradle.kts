@@ -47,6 +47,7 @@ dependencies {
     implementation(project(":core:telegram"))
     implementation(project(":core:telegram:ui"))
     implementation(project(":core:ui"))
+    implementation(project(":feature:chat-list"))
     //Hilt
     ksp(libs.hilt.android.compiler)
     implementation(libs.hilt.android)
