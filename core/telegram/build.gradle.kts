@@ -1,3 +1,4 @@
+import java.io.StringReader
 import java.util.Properties
 
 plugins {
@@ -6,12 +7,20 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+// Read local.properties through Gradle's provider API so Configuration Cache
+// can track credential-file changes and safely reuse the configured project.
+val localPropertiesText = providers
+    .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+    .asText
+    .orElse("")
+    .get()
+
 val properties = Properties().apply {
-    load(rootProject.file("local.properties").inputStream())
+    load(StringReader(localPropertiesText))
 }
 
-val apiId = properties.getProperty("api_id") ?: ""
-val apiHash = properties.getProperty("api_hash") ?: ""
+val apiId = properties.getProperty("api_id")?.takeIf { it.isNotBlank() } ?: "\"\\\"\\\""
+val apiHash = properties.getProperty("api_hash")?.takeIf { it.isNotBlank() } ?: "\"\\\"\\\""
 
 android {
     namespace = "org.gaziz.birgram.core.telegram"
