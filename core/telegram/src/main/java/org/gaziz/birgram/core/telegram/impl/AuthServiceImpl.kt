@@ -32,7 +32,7 @@ class AuthServiceImpl @Inject constructor(
 
     override fun setParameters(databasePath: String, appVersion: String, onError: (String) -> Unit) {
         // TDLib initialization is intentionally bypassed for the Zenora backend.
-        _authState.value = if (api.hasSession()) AuthState.WaitParams else AuthState.WaitPhoneNumber
+        loadAuthState()
     }
 
     override fun loadAuthState() {
