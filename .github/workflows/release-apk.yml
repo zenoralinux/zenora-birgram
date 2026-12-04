@@ -6,25 +6,25 @@ on:
       - main
     tags:
       - "v*"
-  workflow_dispatch:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: birgram-apk-release
+  group: birgram-android-apk
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build universal Android APK
+    name: Build installable APK
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
-      - name: Checkout source
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
@@ -32,61 +32,73 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK 37
+      - name: Install Android platform required by the project
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platform-tools" "platforms;android-37"
 
-      - name: Configure Telegram API credentials
+      - name: Configure optional Telegram API credentials
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
           python3 - <<'PY'
-          import json
           import os
           from pathlib import Path
+
+          def escape(value):
+              return value.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace(":", "\\:").replace("=", "\\=")
 
           api_id = os.environ.get("TELEGRAM_API_ID", "")
           api_hash = os.environ.get("TELEGRAM_API_HASH", "")
           Path("local.properties").write_text(
-              "api_id=" + json.dumps(api_id) + chr(10)
-              + "api_hash=" + json.dumps(api_hash) + chr(10),
+              "api_id=" + escape(api_id) + "\n" +
+              "api_hash=" + escape(api_hash) + "\n",
               encoding="utf-8",
           )
           if not api_id or not api_hash:
-              print("::warning::TELEGRAM_API_ID / TELEGRAM_API_HASH secrets are missing. The APK will compile, but Telegram sign-in will not work until both secrets are configured.")
+              print("::warning::Telegram API secrets are not configured. Build will continue; sign-in may require valid API credentials.")
           PY
 
-      - name: Build installable debug APK
+      - name: Verify Gradle wrapper
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
+          ./gradlew --version
 
-      - name: Prepare release asset
+      - name: Build APK
+        run: ./gradlew --no-daemon --stacktrace --max-workers=2 assembleDebug
+
+      - name: Verify and package APK
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          test -n "$APK"
+          APK="$(find app/build/outputs/apk -type f -name '*.apk' -print -quit)"
+          if [[ -z "$APK" ]]; then
+            echo "No APK was produced under app/build/outputs/apk"
+            find app/build/outputs -maxdepth 5 -type f -print || true
+            exit 1
+          fi
           mkdir -p dist
-          cp "$APK" dist/BirGram-debug-universal.apk
-          sha256sum dist/BirGram-debug-universal.apk | tee dist/SHA256SUMS.txt
+          cp "$APK" dist/BirGram-debug.apk
+          sha256sum dist/BirGram-debug.apk | tee dist/SHA256SUMS.txt
+          ls -lh dist/
 
-      - name: Upload APK as a workflow artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BirGram-debug-universal-${{ github.run_number }}
-          path: dist/*
+          name: BirGram-debug-${{ github.run_number }}
+          path: |
+            dist/BirGram-debug.apk
+            dist/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
       - name: Publish APK to GitHub Releases
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('nightly-{0}', github.run_number) }}
@@ -95,5 +107,5 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
-            dist/BirGram-debug-universal.apk
+            dist/BirGram-debug.apk
             dist/SHA256SUMS.txt
