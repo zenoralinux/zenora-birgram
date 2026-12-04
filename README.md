@@ -266,3 +266,17 @@ If you like this project, consider giving it a **star** on GitHub.
 Made with ❤️ using Kotlin & Jetpack Compose.
 
 </div>
+
+
+## 📴 Offline UI Demo
+
+The offline demo build opens directly into a local preview so the interface can be explored without a Telegram session or internet access.
+
+- Browse a populated chat list, open sample conversations, and inspect archived chats.
+- Search the bundled sample chats.
+- Preview text, photo, voice-message, document, and sticker message layouts.
+- Send local demo messages and switch between light and dark themes.
+- Open the authentication preview to inspect the phone, verification-code, and two-step-password screens.
+- Choose **Connect a Telegram account** from the navigation drawer or Settings to leave the demo and use the original TDLib sign-in flow.
+
+All demo conversations and media cards are sample UI data. They are not sent to Telegram or stored as real account messages. The demo path does not initialize TDLib or make network requests; the original live sign-in and chat flow remains available separately.
