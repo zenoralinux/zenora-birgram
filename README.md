@@ -162,6 +162,13 @@ BirGram needs its own Telegram API credentials to talk to TDLib:
    ```properties
    api_id=YOUR_API_ID
    api_hash=YOUR_API_HASH
+
+For GitHub Actions builds, add these values as repository Actions secrets:
+
+- `TELEGRAM_API_ID` — the numeric API ID
+- `TELEGRAM_API_HASH` — the API hash
+
+Open **Settings → Secrets and variables → Actions → New repository secret** for each value. The workflow stops before Gradle when either secret is missing, so it will not publish an APK that cannot initialize Telegram authentication.
    ```
 
    These values are wired into `BuildConfig.API_ID` / `BuildConfig.API_HASH` by the `:core:telegram` module and are required for the app to build.
