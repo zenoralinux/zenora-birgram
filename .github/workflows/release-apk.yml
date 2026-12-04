@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - "import/**"
     tags:
       - "v*"
   workflow_dispatch:
@@ -77,8 +78,16 @@ jobs:
           cp "$APK" dist/BirGram-debug-universal.apk
           sha256sum dist/BirGram-debug-universal.apk | tee dist/SHA256SUMS.txt
 
+      - name: Upload APK as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BirGram-debug-universal-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Publish APK to GitHub Releases
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('nightly-{0}', github.run_number) }}
