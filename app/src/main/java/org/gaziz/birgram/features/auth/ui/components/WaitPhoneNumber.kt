@@ -106,7 +106,7 @@ fun WaitPhoneNumber(
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val isVisible = phoneNumber.length > 6 || isLoading
+                    val isVisible = phoneNumber.isNotBlank() || isLoading
                     AnimatedVisibility(isVisible) {
                         VerticalDivider(
                             thickness = 1.dp,
