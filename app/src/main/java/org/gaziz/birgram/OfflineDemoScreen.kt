@@ -113,7 +113,8 @@ private fun demoMessages(chatId: Long): List<DemoMessage> = when (chatId) {
         DemoMessage("Hey! Welcome to this offline BirGram preview.", false, "17:35"),
         DemoMessage("You can explore the chat UI without connecting to Telegram.", true, "17:38"),
         DemoMessage("Try the input below. Messages stay on this demo screen.", false, "17:40"),
-        DemoMessage("Everything here is sample data stored locally in the app.", true, "17:42")
+        DemoMessage("Everything here is sample data stored locally in the app.", true, "17:42"),
+        DemoMessage("Sticker preview", false, "17:45", "sticker")
     )
 }
 
@@ -274,6 +275,9 @@ fun OfflineDemoScreen(
                                     })
                                     DropdownMenuItem(text = { Text("Document preview") }, onClick = {
                                         messages.add(DemoMessage("BirGram-notes.pdf", true, "Now", "document")); attachmentMenu = false
+                                    })
+                                    DropdownMenuItem(text = { Text("Sticker preview") }, onClick = {
+                                        messages.add(DemoMessage("Sticker", true, "Now", "sticker")); attachmentMenu = false
                                     })
                                 }
                             }
