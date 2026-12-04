@@ -4,22 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import org.gaziz.birgram.BuildConfig
 import org.gaziz.birgram.core.telegram.api.AuthService
-import org.gaziz.birgram.core.telegram.api.usecase.InitClient
 import javax.inject.Inject
 
 @HiltViewModel
 class SplashViewModel @Inject constructor(
-    private val authService: AuthService,
-    private val initClient: InitClient
+    private val authService: AuthService
 ): ViewModel() {
     fun initApplication(
         onNonReady: () -> Unit,
         isForce: Boolean = false
     ) {
         authService.onLoggingOut = onNonReady
-        initClient(isForce)
     }
     val authState = authService.authState
     fun loadState() {
