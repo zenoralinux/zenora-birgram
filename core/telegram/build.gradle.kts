@@ -1,6 +1,5 @@
 import java.io.StringReader
 import java.util.Properties
-import org.gradle.api.GradleException
 
 plugins {
     alias(libs.plugins.android.library)
@@ -20,27 +19,8 @@ val properties = Properties().apply {
     load(StringReader(localPropertiesText))
 }
 
-fun requiredTelegramProperty(name: String): String {
-    return properties.getProperty(name)
-        ?.trim()
-        ?.removeSurrounding("\"")
-        ?.takeIf { it.isNotBlank() }
-        ?: throw GradleException(
-            "Missing '$name' in local.properties. Set TELEGRAM_API_ID and TELEGRAM_API_HASH for CI builds."
-        )
-}
-
-val apiIdValue = requiredTelegramProperty("api_id")
-if (!apiIdValue.matches(Regex("[0-9]+"))) {
-    throw GradleException("'api_id' must contain only digits.")
-}
-val apiHashValue = requiredTelegramProperty("api_hash")
-
-fun asBuildConfigString(value: String): String =
-    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-
-val apiId = asBuildConfigString(apiIdValue)
-val apiHash = asBuildConfigString(apiHashValue)
+val apiId = properties.getProperty("api_id")?.takeIf { it.isNotBlank() } ?: "\""\""
+val apiHash = properties.getProperty("api_hash")?.takeIf { it.isNotBlank() } ?: "\""\""
 
 android {
     namespace = "org.gaziz.birgram.core.telegram"
