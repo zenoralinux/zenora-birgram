@@ -7,6 +7,9 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -44,17 +47,15 @@ jobs:
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
           python3 - <<'PY'
+          import json
           import os
           from pathlib import Path
-
-          def gradle_string(value: str) -> str:
-              return '"' + value.replace('\\\\', '\\\\\\\\').replace('"', '\\"') + '"'
 
           api_id = os.environ.get("TELEGRAM_API_ID", "")
           api_hash = os.environ.get("TELEGRAM_API_HASH", "")
           Path("local.properties").write_text(
-              f"api_id={gradle_string(api_id)}\\n"
-              f"api_hash={gradle_string(api_hash)}\\n",
+              f"api_id={json.dumps(api_id)}\\n"
+              f"api_hash={json.dumps(api_hash)}\\n",
               encoding="utf-8",
           )
           if not api_id or not api_hash:
@@ -77,6 +78,7 @@ jobs:
           sha256sum dist/BirGram-debug-universal.apk | tee dist/SHA256SUMS.txt
 
       - name: Publish APK to GitHub Releases
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('nightly-{0}', github.run_number) }}
