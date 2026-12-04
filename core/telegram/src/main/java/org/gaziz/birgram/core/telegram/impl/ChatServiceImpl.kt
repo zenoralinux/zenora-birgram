@@ -188,7 +188,8 @@ class ChatServiceImpl @Inject constructor(
                 mentionCount = 0,
                 reactionCount = 0,
                 permissions = ChatPermissions(true),
-                accentColorId = 0
+                accentColorId = 0,
+                lastMessageSenderName = firstNonBlank(item, "last_message_sender_display_name")
             )
         }
     }
