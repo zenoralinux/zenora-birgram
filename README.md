@@ -169,7 +169,7 @@ BirGram needs its own Telegram API credentials to talk to TDLib:
 ### Clone the repository
 
 ```bash
-git clone https://github.com/GazizVR/BirGram.git
+git clone https://github.com/zenoralinux/zenora-birgram.git
 cd BirGram
 ```
 
@@ -210,6 +210,25 @@ Debug builds are intended for development and include extra runtime checks, debu
 - 🎭 Sticker picker
 - 📸 Stories
 - 📞 Voice & video calls
+
+---
+
+## ⚙️ GitHub Actions & Releases
+
+The repository includes an automated APK workflow at `.github/workflows/release-apk.yml`.
+
+- Pull requests build the APK to validate the project, without creating a release.
+- Pushes to `main` publish a nightly prerelease.
+- Pushing a version tag such as `v1.0.4` publishes a versioned GitHub Release.
+- The workflow can also be started manually from the Actions tab.
+- The published asset is an installable universal **debug-signed** APK containing the project's bundled ABIs.
+
+For Telegram authentication, add these repository Actions secrets under **Settings → Secrets and variables → Actions**:
+
+- `TELEGRAM_API_ID`
+- `TELEGRAM_API_HASH`
+
+They are available from [my.telegram.org](https://my.telegram.org). The workflow can compile without them, but Telegram sign-in requires valid credentials.
 
 ---
 
