@@ -1,14 +1,14 @@
 package org.gaziz.birgram.core.telegram.impl
 
 import android.content.Context
-import android.content.SharedPreferences
+import android.content.SharedPreferences\nimport android.security.keystore.KeyGenParameterSpec\nimport android.security.keystore.KeyProperties\nimport android.util.Base64
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
+import java.net.URLEncoder\nimport java.security.KeyStore\nimport javax.crypto.Cipher\nimport javax.crypto.KeyGenerator\nimport javax.crypto.SecretKey\nimport javax.crypto.spec.GCMParameterSpec
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,7 +25,7 @@ class ZenoraApiClient @Inject constructor(
         const val BASE_URL = "https://miladalizadw.ir/telegram/api/"
         private const val PREFS = "zenora_api_session"
         private const val COOKIE_KEY = "cookies"
-        private const val CSRF_KEY = "csrf"
+        private const val CSRF_KEY = "csrf"\n        private const val KEY_ALIAS = "zenora_api_cookie_key"
     }
 
     private val prefs: SharedPreferences =
