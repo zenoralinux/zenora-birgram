@@ -23,6 +23,13 @@ android {
         versionCode = 4
         versionName = "1.0.3"
 
+        // TDLib is shipped as a prebuilt JNI library. Build the production
+        // APK for current 64-bit ARM Android devices only to avoid bundling
+        // the unused armeabi-v7a and x86 native libraries.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
