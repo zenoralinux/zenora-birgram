@@ -114,9 +114,24 @@ jobs:
           fi
 
           mkdir -p dist
-          cp "$apk" "dist/BirGram-arm64-debug-build-${GITHUB_RUN_NUMBER}.apk"
-          sha256sum dist/*.apk
-          du -h dist/*.apk
+          release_apk="dist/BirGram-arm64-debug-build-${GITHUB_RUN_NUMBER}.apk"
+          cp "$apk" "$release_apk"
+
+          if ! unzip -Z1 "$release_apk" | grep -Fxq "lib/arm64-v8a/libtdjni.so"; then
+            echo "::error::ARM64 TDLib native library is missing from the APK."
+            exit 1
+          fi
+
+          native_abis="$(unzip -Z1 "$release_apk" | awk -F/ '$1 == "lib" { print $2 }' | sort -u | paste -sd, -)"
+          if [[ "$native_abis" != "arm64-v8a" ]]; then
+            echo "::error::Unexpected native ABIs in APK: $native_abis"
+            exit 1
+          fi
+
+          echo "APK_BYTES=$(stat -c%s "$release_apk")"
+          echo "NATIVE_ABIS=$native_abis"
+          sha256sum "$release_apk"
+          du -h "$release_apk"
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v3.0.5
