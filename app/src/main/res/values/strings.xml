@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<resources>
+    <string name="app_name">BirGram</string>
+    <string-array name="login_cnt">
+        <item>A fast, minimalist, and secure Telegram client.</item>
+        <item>Getting start!</item>
+        <item>or login with QR-code</item>
+        <!--3-->
+        <item>Your phone number</item>
+        <item>Phone number</item>
+        <item>Please enter your phone number</item>
+        <!--6-->
+        <item>is this the correct phone number?</item>
+        <item>Edit</item>
+        <item>Yes</item>
+        <!--9-->
+        <item>No</item>
+        <item>Are you sure you want to start over?</item>
+        <!--11-->
+        <item>Verification code</item>
+        <item>Enter Code</item>
+        <!--13-->
+        <item>Your password</item>
+        <item>Two-Step Verification enabled. Your account is protected with an additional password</item>
+        <item>Enter password</item>
+        <item>Forgot password?</item>
+    </string-array>
+
+    <string-array name="code_types">
+        <item>A verification code was sent to you in Telegram. Check your messages on another device. The message will come from Telegram.</item>
+        <item>We sent a verification code via SMS to your phone number.</item>
+        <item>We will call you and read out a verification code. Please listen carefully.</item>
+        <item>You will receive a short incoming call. Please don’t answer it — the code will be detected automatically. If the code wasn’t detected automatically, enter the last digits of the incoming phone number.</item>
+        <item>You will receive a short incoming call. Enter the last digits of the caller’s phone number.</item>
+        <item>To continue, open the verification link we’ve sent to you. After opening the link, return to this app.</item>
+        <item>Verification is happening automatically. Please wait… No code entry is required.</item>
+        <item>Verification is happening automatically. Please wait… No code entry is required.</item>
+        <item>A verification code will be sent shortly. Please wait…</item>
+    </string-array>
+
+    <string-array name="next_types">
+        <item>Resend via Telegram</item>       <!-- TelegramMessage -->
+        <item>Resend via SMS</item>            <!-- SMS -->
+        <item>Receive call</item>              <!-- Call -->
+        <item>Waiting for FlashCall</item>    <!-- FlashCall -->
+        <item>Waiting for Missed Call</item>  <!-- MissedCall -->
+        <item>Open link</item>                <!-- Fragment -->
+        <item>Automatic verification</item>   <!-- FirebaseAndroid -->
+        <item>Automatic verification</item>   <!-- FirebaseIos -->
+        <item>Resend code</item>
+    </string-array>
+
+    <string name="suffix_waiting">in</string>
+
+    <string name="unsupported_message">Unsupported message</string>
+
+    <string name="deleted_account">Deleted Account</string>
+</resources>
