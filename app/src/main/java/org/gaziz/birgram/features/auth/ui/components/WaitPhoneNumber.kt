@@ -92,7 +92,7 @@ fun WaitPhoneNumber(
                 .focusRequester(focusRequester),
             textStyle = MaterialTheme.typography.labelMedium,
             keyboardOptions = KeyboardOptions.Default.copy(
-                keyboardType = KeyboardType.Phone,
+                keyboardType = KeyboardType.Text,
             ),
             keyboardActions = KeyboardActions(
                 onDone = {
@@ -152,7 +152,6 @@ fun WaitPhoneNumber(
                     }
                 }
             },
-            leadingIcon = { Text("+") }
         )
         Spacer(Modifier.height(16.dp))
         AnimatedVisibility(errorMessage != null) {
