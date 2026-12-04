@@ -6,9 +6,9 @@
         <item>Getting start!</item>
         <item>or login with QR-code</item>
         <!--3-->
-        <item>Your phone number</item>
-        <item>Phone number</item>
-        <item>Please enter your phone number</item>
+        <item>Your ZenoraChat username</item>
+        <item>Username</item>
+        <item>Please enter your ZenoraChat username</item>
         <!--6-->
         <item>is this the correct phone number?</item>
         <item>Edit</item>
@@ -21,7 +21,7 @@
         <item>Enter Code</item>
         <!--13-->
         <item>Your password</item>
-        <item>Two-Step Verification enabled. Your account is protected with an additional password</item>
+        <item>Sign in to your ZenoraChat account with your password.</item>
         <item>Enter password</item>
         <item>Forgot password?</item>
     </string-array>
