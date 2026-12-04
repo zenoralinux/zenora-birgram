@@ -63,7 +63,7 @@ jobs:
           # core/telegram/build.gradle.kts inserts these values as Java String
           # expressions in BuildConfig, so they must include the quotes.
           Path('local.properties').write_text(
-              f'api_id="{api_id}"\\napi_hash="{api_hash}"\\n',
+              f'api_id="{api_id}"\napi_hash="{api_hash}"\n',
               encoding='utf-8',
           )
           PY
