@@ -28,11 +28,7 @@ class SplashViewModel @Inject constructor(
         onErr: (String) -> Unit
     ){
         viewModelScope.launch {
-            authService.setParameters(
-                dbPath,
-                BuildConfig.VERSION_NAME,
-                onErr
-            )
+            // ZenoraChat authentication is initialized by loadAuthState(); TDLib is not started.
         }
     }
 }
