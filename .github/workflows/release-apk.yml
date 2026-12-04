@@ -122,6 +122,7 @@ jobs:
         if: github.ref == 'refs/heads/feat/zenora-birgram-auth-chatlist-20261204' || github.ref == 'refs/heads/fix/zenora-birgram-keep-full-ui-visible-20261204'
         uses: softprops/action-gh-release@v2
         with:
+          target_commitish: ${{ github.sha }}
           tag_name: zenora-birgram-${{ github.run_number }}
           name: 'BirGram ZenoraChat Integration #${{ github.run_number }}'
           prerelease: true
