@@ -91,10 +91,19 @@ jobs:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
+          if [[ -z "$TELEGRAM_API_ID" || ! "$TELEGRAM_API_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::TELEGRAM_API_ID is missing or invalid. Add a numeric TELEGRAM_API_ID repository secret."
+            exit 1
+          fi
+          if [[ -z "$TELEGRAM_API_HASH" ]]; then
+            echo "::error::TELEGRAM_API_HASH is missing. Add a TELEGRAM_API_HASH repository secret."
+            exit 1
+          fi
+
           {
             printf 'sdk.dir=%s\n' "$ANDROID_HOME"
-            printf 'api_id="%s"\n' "$TELEGRAM_API_ID"
-            printf 'api_hash="%s"\n' "$TELEGRAM_API_HASH"
+            printf 'api_id=%s\n' "$TELEGRAM_API_ID"
+            printf 'api_hash=%s\n' "$TELEGRAM_API_HASH"
           } > local.properties
 
       - name: Build debug APK
