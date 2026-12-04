@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +58,8 @@ fun ChatScreen(
 ) {
     val messages by viewModel.messages.collectAsState()
     val chat by viewModel.chat.collectAsState()
+    val isZenoraPlaceholder by viewModel.isZenoraPlaceholder.collectAsState()
+    var showFeatureNotice by rememberSaveable { mutableStateOf(false) }
     val containerColor = MaterialTheme.colorScheme.surfaceContainer
     // Message pagination
     val listState = rememberLazyListState()
@@ -137,23 +142,29 @@ fun ChatScreen(
                 ),
                 info = chat?.typeInfo,
                 onBackClick = onBack,
-                onMoreClick = {}
+                onMoreClick = { showFeatureNotice = true }
             )
         },
         bottomBar = {
-            chat?.let { c ->
-                if(c.canSendTextMessages) {
-                    MessageInputBar(
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .imePadding(),
-                        defaultText = c.draftText,
-                        fontSize = 8.sp,
-                        sendMessage = { viewModel.sendMessageText(it) },
-                        setDraft = { viewModel.setDraftMessageText(it) }
-                    )
+            // Keep the native BirGram composer visible even when the Zenora message bridge
+            // or server-side permission metadata has not been implemented yet.
+            MessageInputBar(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .imePadding(),
+                defaultText = chat?.draftText.orEmpty(),
+                fontSize = 8.sp,
+                sendMessage = {
+                    if (isZenoraPlaceholder) {
+                        showFeatureNotice = true
+                    } else {
+                        viewModel.sendMessageText(it)
+                    }
+                },
+                setDraft = {
+                    if (!isZenoraPlaceholder) viewModel.setDraftMessageText(it)
                 }
-            }
+            )
         }
     ) { paddingValues ->
         val fontSize = 6.sp
@@ -252,6 +263,19 @@ fun ChatScreen(
         }
     }
     val othersStr = stringResource(R.string.others)
+    if (showFeatureNotice) {
+        AlertDialog(
+            onDismissRequest = { showFeatureNotice = false },
+            title = { Text(stringResource(R.string.feature_not_connected_title)) },
+            text = { Text(stringResource(R.string.feature_not_connected_message)) },
+            confirmButton = {
+                TextButton(onClick = { showFeatureNotice = false }) {
+                    Text(stringResource(R.string.feature_not_connected_ok))
+                }
+            }
+        )
+    }
+
     DeleteMessageDialog(
         deleteMessageIds = deleteMessageIds,
         onValueChange = { deleteMessageIds = it },

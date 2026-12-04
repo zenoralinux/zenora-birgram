@@ -29,6 +29,7 @@ import org.gaziz.birgram.feature.chat.domain.usecase.GetChatById
 import org.gaziz.birgram.feature.chat.domain.usecase.GetChatMessagesByDate
 import org.gaziz.birgram.feature.chat.domain.usecase.GetChatMessagesById
 import org.gaziz.birgram.feature.chat.domain.usecase.LoadChatMessages
+import org.gaziz.birgram.feature.chatlist.data.ZenoraRoomsRepository
 import org.gaziz.birgram.feature.chat.ui.mapper.ChatUiMapper
 import org.gaziz.birgram.feature.chat.ui.mapper.MessageGroupUiMapper
 import org.gaziz.birgram.feature.chat.ui.mapper.MessageUiMapper
@@ -51,12 +52,19 @@ class ChatViewModel @Inject constructor(
     userService: UserService,
     private val chatService: ChatService,
     private val messageService: MessageService,
+    private val roomsRepository: ZenoraRoomsRepository,
 
     private val chatUiMapper: ChatUiMapper,
     private val messageGroupUiMapper: MessageGroupUiMapper,
     private val messageUiMapper: MessageUiMapper
 ): ViewModel() {
     private val chatId = checkNotNull<Long>(savedStateHandle["chatId"])
+    private val zenoraRoom = combine(
+        roomsRepository.mainChats,
+        roomsRepository.archiveChats
+    ) { mainRooms, archivedRooms ->
+        (mainRooms + archivedRooms).firstOrNull { it.id == chatId }
+    }
     private var historyLoading = false
     init {
         createPlayer()
@@ -72,20 +80,48 @@ class ChatViewModel @Inject constructor(
         chatService.closeChat(chatId)
         releasePlayer()
     }
+    private val nativeChat = getChatById(chatId)
+
     val chat: StateFlow<ChatUiState?> =
         combine(
-            getChatById(chatId),
+            nativeChat,
+            zenoraRoom,
             userService.users,
             groupService.basicGroups,
             groupService.superGroups
-        ) { chat, usersById, basicGroupsById, superGroupsById ->
-            chat ?: return@combine null
-            chatUiMapper(chat,usersById,basicGroupsById,superGroupsById)
+        ) { chat, room, usersById, basicGroupsById, superGroupsById ->
+            when {
+                chat != null -> chatUiMapper(chat, usersById, basicGroupsById, superGroupsById)
+                room != null -> ChatUiState(
+                    id = room.id,
+                    title = room.title,
+                    avatar = room.avatar,
+                    isDeleted = room.isDeleted,
+                    typeInfo = null,
+                    draftText = "",
+                    // Keep the normal composer visible while the Zenora message bridge is pending.
+                    canSendTextMessages = true,
+                    unreadCount = room.unreadCount.takeIf { it > 0 },
+                    lastMessage = room.lastMessage
+                )
+                else -> null
+            }
         }.stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
             null
         )
+
+    val isZenoraPlaceholder: StateFlow<Boolean> = combine(
+        nativeChat,
+        zenoraRoom
+    ) { chat, room ->
+        chat == null && room != null
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        false
+    )
 
     val messagesById: StateFlow<Map<Long, MessageUiState>> =  combine(
             getChatMessagesById(chatId),

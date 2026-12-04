@@ -6,6 +6,9 @@
     <string name="not_found">Not Found</string>
 
     <string name="unsupported_message">Unsupported message</string>
+    <string name="feature_not_connected_title">BirGram feature</string>
+    <string name="feature_not_connected_message">This control remains available in the original BirGram interface. Its ZenoraChat connection is still being implemented.</string>
+    <string name="feature_not_connected_ok">OK</string>
 
     <string name="forwarded_from">Forwarded from</string>
 

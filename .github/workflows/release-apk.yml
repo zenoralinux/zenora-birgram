@@ -5,6 +5,7 @@ name: BirGram Android APK
     branches:
       - main
       - feat/zenora-birgram-auth-chatlist-20261204
+      - fix/zenora-birgram-keep-full-ui-visible-20261204
     tags:
       - 'v*'
   pull_request:
@@ -118,7 +119,7 @@ jobs:
             dist/SHA256SUMS.txt
 
       - name: Publish ZenoraChat integration release
-        if: github.ref == 'refs/heads/feat/zenora-birgram-auth-chatlist-20261204'
+        if: github.ref == 'refs/heads/feat/zenora-birgram-auth-chatlist-20261204' || github.ref == 'refs/heads/fix/zenora-birgram-keep-full-ui-visible-20261204'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: zenora-birgram-${{ github.run_number }}

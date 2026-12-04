@@ -99,28 +99,26 @@ fun MainScreen(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     item {
-                        if(archivedChats.isNotEmpty()) {
-                            val archivedChats = stringResource(R.string.archived_chats)
-                            ChatCard(
-                                modifier = Modifier
-                                    .height(cardHeight)
-                                    .width(cardWidth)
-                                    .background(cardColor),
-                                photo = PhotoUiState(
-                                    photo = AvatarUiState.Icon(
-                                        imageVector = archive,
-                                        background = MaterialTheme.colorScheme.onSurface.copy(0.25f)
-                                    ),
-                                    size = cardPhotoSize,
+                        val archiveTitle = stringResource(R.string.archived_chats)
+                        ChatCard(
+                            modifier = Modifier
+                                .height(cardHeight)
+                                .width(cardWidth)
+                                .background(cardColor),
+                            photo = PhotoUiState(
+                                photo = AvatarUiState.Icon(
+                                    imageVector = archive,
+                                    background = MaterialTheme.colorScheme.onSurface.copy(0.25f)
                                 ),
-                                title = CardTextUiState(
-                                    text = archivedChats,
-                                    fontSize = 7.sp,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                ),
-                                onClick = onArchiveClick
-                            )
-                        }
+                                size = cardPhotoSize,
+                            ),
+                            title = CardTextUiState(
+                                text = archiveTitle,
+                                fontSize = 7.sp,
+                                color = MaterialTheme.colorScheme.onBackground
+                            ),
+                            onClick = onArchiveClick
+                        )
                     }
                     items(mainChats) { item ->
                         ChatCard(
