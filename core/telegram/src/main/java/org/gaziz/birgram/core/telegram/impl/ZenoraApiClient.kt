@@ -1,22 +1,23 @@
 package org.gaziz.birgram.core.telegram.impl
 
 import android.content.Context
-import android.content.SharedPreferences\nimport android.security.keystore.KeyGenParameterSpec\nimport android.security.keystore.KeyProperties\nimport android.util.Base64
+import android.content.SharedPreferences
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder\nimport java.security.KeyStore\nimport javax.crypto.Cipher\nimport javax.crypto.KeyGenerator\nimport javax.crypto.SecretKey\nimport javax.crypto.spec.GCMParameterSpec
+import java.net.URLEncoder
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Small cookie-backed client for the ZenoraChat mobile API.
- * The PHP session and zenorachat_auth cookie are persisted between app launches;
- * passwords are never persisted.
- */
 @Singleton
 class ZenoraApiClient @Inject constructor(
     @ApplicationContext context: Context
@@ -25,7 +26,8 @@ class ZenoraApiClient @Inject constructor(
         const val BASE_URL = "https://miladalizadw.ir/telegram/api/"
         private const val PREFS = "zenora_api_session"
         private const val COOKIE_KEY = "cookies"
-        private const val CSRF_KEY = "csrf"\n        private const val KEY_ALIAS = "zenora_api_cookie_key"
+        private const val CSRF_KEY = "csrf"
+        private const val KEY_ALIAS = "zenora_api_cookie_key"
     }
 
     private val prefs: SharedPreferences =
@@ -36,11 +38,54 @@ class ZenoraApiClient @Inject constructor(
         set(value) { prefs.edit().putString(CSRF_KEY, value).apply() }
 
     private var cookieHeader: String
-        get() = prefs.getString(COOKIE_KEY, "") ?: ""
-        set(value) { prefs.edit().putString(COOKIE_KEY, value).apply() }
+        get() = decrypt(prefs.getString(COOKIE_KEY, "") ?: "")
+        set(value) { prefs.edit().putString(COOKIE_KEY, encrypt(value)).apply() }
+
+    private fun secretKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
+            init(
+                KeyGenParameterSpec.Builder(
+                    KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setRandomizedEncryptionRequired(true)
+                    .build()
+            )
+            generateKey()
+        }
+    }
+
+    private fun encrypt(value: String): String {
+        if (value.isEmpty()) return ""
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        return Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)
+    }
+
+    private fun decrypt(value: String): String {
+        if (value.isEmpty()) return ""
+        return try {
+            val payload = Base64.decode(value, Base64.NO_WRAP)
+            val iv = payload.copyOfRange(0, 12)
+            val encrypted = payload.copyOfRange(12, payload.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
+            String(cipher.doFinal(encrypted), Charsets.UTF_8)
+        } catch (_: Throwable) {
+            ""
+        }
+    }
 
     @Synchronized
-    private fun request(path: String, method: String = "GET", form: Map<String, String> = emptyMap()): JSONObject {
+    private fun request(
+        path: String,
+        method: String = "GET",
+        form: Map<String, String> = emptyMap()
+    ): JSONObject {
         val connection = (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
@@ -57,22 +102,29 @@ class ZenoraApiClient @Inject constructor(
         try {
             if (method == "POST") {
                 val body = form.entries.joinToString("&") {
-                    URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
+                    URLEncoder.encode(it.key, "UTF-8") + "=" +
+                        URLEncoder.encode(it.value, "UTF-8")
                 }
                 connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             }
-            val headers = connection.headerFields
-            val cookies = headers.filterKeys { it != null && it.equals("Set-Cookie", true) }
-                .values.flatten().mapNotNull { it.substringBefore(';').takeIf(String::isNotBlank) }
+
+            val cookies = connection.headerFields
+                .filterKeys { key -> key?.equals("Set-Cookie", ignoreCase = true) == true }
+                .values.flatten()
+                .mapNotNull { it.substringBefore(';').takeIf(String::isNotBlank) }
             if (cookies.isNotEmpty()) {
-                val existing = cookieHeader.split(";").map { it.trim() }.filter { it.contains("=") }
-                    .associate { it.substringBefore("=") to it.substringAfter("=") }.toMutableMap()
+                val existing = cookieHeader.split(";")
+                    .map { it.trim() }
+                    .filter { it.contains("=") }
+                    .associate { it.substringBefore("=") to it.substringAfter("=") }
+                    .toMutableMap()
                 cookies.forEach { existing[it.substringBefore("=")] = it.substringAfter("=") }
                 cookieHeader = existing.entries.joinToString("; ") { "${it.key}=${it.value}" }
             }
+
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use(BufferedReader::readText).orEmpty()
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             val json = if (raw.isBlank()) JSONObject() else JSONObject(raw)
             if (json.has("csrf")) csrfToken = json.optString("csrf")
             if (status !in 200..299 || !json.optBoolean("ok", status in 200..299)) {
@@ -90,7 +142,11 @@ class ZenoraApiClient @Inject constructor(
     @Synchronized
     fun login(username: String, password: String): JSONObject {
         request("mobile_auth_challenge.php")
-        return request("mobile_login.php", "POST", mapOf("username" to username, "password" to password))
+        return request(
+            "mobile_login.php",
+            "POST",
+            mapOf("username" to username, "password" to password)
+        )
     }
 
     fun rooms(): JSONObject = request("rooms.php")
