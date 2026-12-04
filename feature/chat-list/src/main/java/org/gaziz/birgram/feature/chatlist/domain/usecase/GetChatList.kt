@@ -54,11 +54,10 @@ class GetChatList @Inject constructor(
                             sender = user.firstName
                         }
                     }
-                    val isDeleted = (
-                        chatType is ChatType.Private &&
-                        userService.users.value[chatType.userId]?.type !is UserType.Regular &&
-                        userService.users.value[chatType.userId]?.type !is UserType.Bot
-                    )
+                    val privateUserType = (chatType as? ChatType.Private)
+                        ?.let { userService.users.value[it.userId]?.type }
+                    val isDeleted = chatType is ChatType.Private &&
+                        (privateUserType is UserType.Deleted || privateUserType is UserType.Unknown)
                     val avatar = chatAvatarProvider(chat,userService.users.value)
                     ChatListItem(
                         id = chat.id,
