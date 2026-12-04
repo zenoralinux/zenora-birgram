@@ -19,8 +19,8 @@ val properties = Properties().apply {
     load(StringReader(localPropertiesText))
 }
 
-val apiId = properties.getProperty("api_id")?.takeIf { it.isNotBlank() } ?: "\"\\\"\\\""
-val apiHash = properties.getProperty("api_hash")?.takeIf { it.isNotBlank() } ?: "\"\\\"\\\""
+val apiId = properties.getProperty("api_id")?.takeIf { it.isNotBlank() } ?: "\"\""
+val apiHash = properties.getProperty("api_hash")?.takeIf { it.isNotBlank() } ?: "\"\""
 
 android {
     namespace = "org.gaziz.birgram.core.telegram"
