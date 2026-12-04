@@ -41,10 +41,10 @@ class GetChatList @Inject constructor(
                         draftMsg != null &&
                         draftMsg.content is DraftMessageContent.Text
 
-                    var sender: String? = null
+                    var sender: String? = chat.lastMessageSenderName?.takeIf { it.isNotBlank() }
                     val chatType = chat.type
                     val lastMsg = chat.lastMessage
-                    if(
+                    if(sender.isNullOrBlank() &&
                         (chatType is ChatType.BasicGroup ||
                         (chatType is ChatType.SuperGroup && !chatType.isChannel)) &&
                         lastMsg?.sender is MessageSender.User
