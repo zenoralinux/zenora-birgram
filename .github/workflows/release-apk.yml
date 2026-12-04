@@ -37,7 +37,10 @@ jobs:
       - name: Install Android SDK platform
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install 'platform-tools' 'platforms;android-37'
+          sdkmanager --install 'platform-tools' 'platforms;android-37.0'
+          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
 
       - name: Create local.properties for Telegram BuildConfig
         env:
