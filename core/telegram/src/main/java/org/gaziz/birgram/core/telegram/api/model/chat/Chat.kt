@@ -16,5 +16,6 @@ data class Chat(
     val mentionCount: Int,
     val reactionCount: Int,
     val permissions: ChatPermissions,
-    val accentColorId: Int
+    val accentColorId: Int,
+    val lastMessageSenderName: String? = null
 )
