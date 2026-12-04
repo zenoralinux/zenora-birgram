@@ -19,6 +19,8 @@ import org.gaziz.birgram.core.telegram.api.model.chat.ChatListType
 import org.gaziz.birgram.core.telegram.api.model.chat.ChatPosition
 import org.gaziz.birgram.core.telegram.api.model.chat.ChatPermissions
 import org.gaziz.birgram.core.telegram.api.model.chat.ChatType
+import org.gaziz.birgram.core.telegram.api.model.media.FileData
+import org.gaziz.birgram.core.telegram.api.model.media.ProfilePhoto
 import org.gaziz.birgram.core.telegram.api.model.message.Message
 import org.gaziz.birgram.core.telegram.api.model.message.MessageContent
 import org.gaziz.birgram.core.telegram.api.model.message.MessageSender
@@ -161,11 +163,18 @@ class ChatServiceImpl @Inject constructor(
             }
             val order = parseDate(item.optString("last_message_time"))
                 .toEpochSecond(ZoneOffset.UTC) * 1000L
+            val avatarUrl = firstNonBlank(item, "avatar_url")
+            val profilePhoto = avatarUrl.takeIf(String::isNotBlank)?.let {
+                ProfilePhoto(
+                    miniThumbnail = null,
+                    small = FileData(id = 0, path = it, canDownload = false, size = 0L)
+                )
+            }
             output[chatId] = Chat(
                 id = chatId,
                 title = title.ifBlank { " " },
                 type = chatType,
-                photo = null,
+                photo = profilePhoto,
                 lastMessage = lastMessage,
                 draftMessage = null,
                 positions = listOf(
